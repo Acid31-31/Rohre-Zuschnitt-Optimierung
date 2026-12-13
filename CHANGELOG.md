@@ -3,6 +3,11 @@
 Jede Revision listet die sichtbaren Änderungen für Nutzer.
 Beim Release liest `publish-github-release.ps1` den Abschnitt zur aktuellen Revision.
 
+## R49
+
+- Deutlich mehr Standard-Rohrprofile in allen Arten (Rund, Vierkant, Rechteck, C/U/T, Vollstange)
+- Fehlende Katalogmaße erscheinen automatisch im Lager (Bestand 0)
+
 ## R48
 
 - Lizenz-Fenster spielt die Musik auch auf bereits freigeschalteten PCs
