@@ -653,7 +653,7 @@ public static class PdfDrawingAnalysisService
 
   private static bool IsPlausibleThickness(double mm) => mm is >= 0.5 and <= 20;
 
-  private static bool IsPlausibleMiterAngle(double deg) => deg is >= 0 and <= 90;
+  private static bool IsPlausibleMiterAngle(double deg) => deg is >= 0 and <= 180;
 
   private static bool IsLeftSide(string side) =>
     side is "links" or "left" or "l" or "l.";

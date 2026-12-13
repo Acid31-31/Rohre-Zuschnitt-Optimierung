@@ -138,7 +138,7 @@
 
               <TextBlock Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3"
                          Foreground="{DynamicResource TextMutedBrush}"
-                         Text="0° oder 90° = lotrecht. Gehrung z. B. 45. Beide Enden möglich (45/45)."
+                         Text="0°/90°/180° = lotrecht. Gehrung z. B. 45 und 135 (entgegengesetzt geneigt). Beide Enden möglich (45/45 oder 45/135)."
                          TextWrapping="Wrap"
                          Margin="0,14,0,0"/>
             </Grid>

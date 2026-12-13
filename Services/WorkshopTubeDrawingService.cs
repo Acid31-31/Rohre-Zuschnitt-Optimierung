@@ -140,23 +140,29 @@ internal static class WorkshopTubeDrawingService
     var tubeX = x + (w - tubeWidth) / 2;
     var tubeY = y + h / 2 - tubeHeight / 2 - 10;
 
-    var leftInset = MiterInset(tubeHeight, miterEnd1Deg);
-    var rightInset = MiterInset(tubeHeight, miterEnd2Deg);
+    var (leftTop, leftBot) = MiterNotation.EndInsets(tubeHeight, miterEnd1Deg);
+    var (rightTop, rightBot) = MiterNotation.EndInsets(tubeHeight, miterEnd2Deg);
     var outline = new[]
     {
-      new XPoint(tubeX + leftInset, tubeY),
-      new XPoint(tubeX + tubeWidth - rightInset, tubeY),
-      new XPoint(tubeX + tubeWidth, tubeY + tubeHeight),
-      new XPoint(tubeX, tubeY + tubeHeight)
+      new XPoint(tubeX + leftTop, tubeY),
+      new XPoint(tubeX + tubeWidth - rightTop, tubeY),
+      new XPoint(tubeX + tubeWidth - rightBot, tubeY + tubeHeight),
+      new XPoint(tubeX + leftBot, tubeY + tubeHeight)
     };
     gfx.DrawPolygon(new XPen(XColors.Black, 1.6), XBrushes.White, outline, XFillMode.Alternate);
-    gfx.DrawLine(new XPen(XColors.Black, 0.8), tubeX + leftInset, tubeY + 8, tubeX + tubeWidth - rightInset, tubeY + 8);
-    gfx.DrawLine(new XPen(XColors.Black, 0.8), tubeX, tubeY + tubeHeight - 8, tubeX + tubeWidth, tubeY + tubeHeight - 8);
+    gfx.DrawLine(
+      new XPen(XColors.Black, 0.8),
+      tubeX + leftTop, tubeY + 8,
+      tubeX + tubeWidth - rightTop, tubeY + 8);
+    gfx.DrawLine(
+      new XPen(XColors.Black, 0.8),
+      tubeX + leftBot, tubeY + tubeHeight - 8,
+      tubeX + tubeWidth - rightBot, tubeY + tubeHeight - 8);
 
-    if (miterEnd1Deg > 0.1)
+    if (MiterNotation.IsMiter(miterEnd1Deg))
       gfx.DrawString($"A {miterEnd1Deg:0}°", fontSmall, XBrushes.Black, new XPoint(tubeX + 4, tubeY + tubeHeight + 2));
-    if (miterEnd2Deg > 0.1)
-      gfx.DrawString($"B {miterEnd2Deg:0}°", fontSmall, XBrushes.Black, new XPoint(tubeX + tubeWidth - 34, tubeY + tubeHeight + 2));
+    if (MiterNotation.IsMiter(miterEnd2Deg))
+      gfx.DrawString($"B {miterEnd2Deg:0}°", fontSmall, XBrushes.Black, new XPoint(tubeX + tubeWidth - 40, tubeY + tubeHeight + 2));
 
     var dimY = tubeY + tubeHeight + 28;
     gfx.DrawLine(new XPen(XColors.Black, 0.7), tubeX, dimY, tubeX + tubeWidth, dimY);
@@ -171,15 +177,6 @@ internal static class WorkshopTubeDrawingService
       XBrushes.Black,
       new XRect(tubeX, tubeY - 22, tubeWidth, 16),
       XStringFormats.Center);
-  }
-
-  private static double MiterInset(double tubeHeight, double miterDeg)
-  {
-    if (miterDeg <= 0.1)
-      return 0;
-
-    var radians = miterDeg * Math.PI / 180.0;
-    return Math.Min(tubeHeight * 0.45, tubeHeight * Math.Tan(radians) * 0.35);
   }
 
   private static void DrawField(

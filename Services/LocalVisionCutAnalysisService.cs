@@ -76,7 +76,7 @@ internal static class LocalVisionCutAnalysisService
         + "Reply ONLY with JSON, no markdown: "
         + "{\"lengthMm\":numberOrNull,\"miterEnd1Deg\":numberOrNull,\"miterEnd2Deg\":numberOrNull,\"confidence\":0to1}. "
         + "lengthMm = overall cut length of the tube in millimeters (NOT section size like 50x50x3). "
-        + "miterEnd1Deg/miterEnd2Deg = end miter angles in degrees (0 or 90 means square cut). "
+        + "miterEnd1Deg/miterEnd2Deg = end cut angles in degrees (0/90/180 = square; 45 and 135 lean opposite ways). "
         + "If unsure use null.";
 
       var requestBody = new
@@ -234,9 +234,9 @@ internal static class LocalVisionCutAnalysisService
 
       if (lengthMm is double length && !PipePartParser.IsPlausibleLength(length, profile))
         lengthMm = null;
-      if (miter1 is double a && a is < 0 or > 90.01)
+      if (miter1 is double a && a is < 0 or > 180.01)
         miter1 = null;
-      if (miter2 is double b && b is < 0 or > 90.01)
+      if (miter2 is double b && b is < 0 or > 180.01)
         miter2 = null;
 
       return lengthMm is not null || miter1 is not null || miter2 is not null;

@@ -1471,6 +1471,12 @@ public partial class MainWindow : Window
         return;
       }
 
+      foreach (var part in parts)
+      {
+        part.MiterEnd1Deg = MiterNotation.NormalizeInputAngle(part.MiterEnd1Deg);
+        part.MiterEnd2Deg = MiterNotation.NormalizeInputAngle(part.MiterEnd2Deg);
+      }
+
       var missingProfile = parts.Where(p => string.IsNullOrWhiteSpace(p.ProfileId)).ToList();
       if (missingProfile.Count > 0)
       {

@@ -3,6 +3,11 @@
 Jede Revision listet die sichtbaren Änderungen für Nutzer.
 Beim Release liest `publish-github-release.ps1` den Abschnitt zur aktuellen Revision.
 
+## R51
+
+- Gehrung 0°–180°: z. B. Ende A 45° und Ende B 135° (entgegengesetzt geneigt)
+- Zuschnitt-Grafik und Werkstattzeichnung zeigen die Neigungsrichtung korrekt
+
 ## R50
 
 - Sonderformat: eigene Profilmaße frei eingeben (z. B. 40×40×4), wenn nicht in der Liste

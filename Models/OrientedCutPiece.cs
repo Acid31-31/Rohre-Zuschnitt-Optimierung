@@ -16,7 +16,7 @@ public sealed class OrientedCutPiece
   public string MiterSummary => MiterNotation.Format(MiterLeftDeg, MiterRightDeg);
 
   public int MiterCutCount =>
-    (MiterLeftDeg > 0.1 ? 1 : 0) + (MiterRightDeg > 0.1 ? 1 : 0);
+    (MiterNotation.IsMiter(MiterLeftDeg) ? 1 : 0) + (MiterNotation.IsMiter(MiterRightDeg) ? 1 : 0);
 }
 
 public sealed class StockCutStep

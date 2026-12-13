@@ -160,7 +160,7 @@ public sealed class PipeCutBarDiagram : FrameworkElement
       pixelsPerDip);
   }
 
-  private static bool IsMiterAngle(double deg) => deg > 0.5 && Math.Abs(deg - 90) > 0.5;
+  private static bool IsMiterAngle(double deg) => MiterNotation.IsMiter(deg);
 
   private static void DrawSawCut(DrawingContext dc, Pen pen, double x, double top, double height, double angleDeg)
   {
@@ -175,8 +175,11 @@ public sealed class PipeCutBarDiagram : FrameworkElement
 
   private static void DrawMiterSlash(DrawingContext dc, Pen pen, double x, double top, double height, double angleDeg)
   {
-    var offset = Math.Min(14, height * Math.Tan(Math.Min(angleDeg, 60) * Math.PI / 180d) / 2);
-    dc.DrawLine(pen, new Point(x, top + height), new Point(x - offset, top));
+    var mag = Math.Min(MiterNotation.LeanMagnitude(angleDeg), 60);
+    var offset = Math.Min(14, height * Math.Tan(mag * Math.PI / 180d) / 2);
+    var sign = MiterNotation.LeanSign(angleDeg);
+    // 45° (sign −1): nach links; 135° (sign +1): nach rechts
+    dc.DrawLine(pen, new Point(x, top + height), new Point(x - sign * offset, top));
   }
 
   private readonly record struct GehrungRun(double Angle, double Left, double Right);
@@ -215,7 +218,7 @@ public sealed class PipeCutBarDiagram : FrameworkElement
     double miterDeg,
     IReadOnlyDictionary<double, int> gehrungIndex)
   {
-    if (miterDeg <= 0.1 || Math.Abs(miterDeg - 90) < 0.1)
+    if (MiterNotation.IsSquare(miterDeg))
       return (new SolidColorBrush(Color.FromRgb(0xD2, 0xD2, 0xD2)), new SolidColorBrush(Color.FromRgb(0x88, 0x88, 0x88)));
 
     var index = gehrungIndex.TryGetValue(miterDeg, out var mapped) ? mapped : 0;

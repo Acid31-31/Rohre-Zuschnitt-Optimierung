@@ -51,7 +51,9 @@ public static class MiterPairingService
       if (TryGetBothEqualMiterAngles(current, out var equalAngle))
       {
         var prevRight = result.Count > 0 ? result[^1].MiterRightDeg : (double?)null;
-        var flip = prevRight is > 0.1 && Math.Abs(prevRight.Value - equalAngle) < 0.1;
+        var flip = prevRight is not null
+                   && MiterNotation.IsMiter(prevRight.Value)
+                   && Math.Abs(prevRight.Value - equalAngle) < 0.1;
         result.Add(OrientTrapezoid(current, flipped: flip));
         index++;
         continue;
@@ -60,7 +62,7 @@ public static class MiterPairingService
       if (TryGetSingleMiterAngle(current, out var singleAngle))
       {
         var prevRight = result.Count > 0 ? result[^1].MiterRightDeg : 0;
-        var miterOnRight = prevRight > 0.1 && Math.Abs(prevRight - singleAngle) < 0.1
+        var miterOnRight = MiterNotation.IsMiter(prevRight) && Math.Abs(prevRight - singleAngle) < 0.1
           ? false
           : result.Count % 2 == 0;
         result.Add(OrientSingleMiter(current, miterOnRight));
@@ -82,13 +84,13 @@ public static class MiterPairingService
 
     var cuts = new List<double>
     {
-      pieces[0].MiterLeftDeg > 0.1 ? pieces[0].MiterLeftDeg : 90
+      MiterNotation.IsMiter(pieces[0].MiterLeftDeg) ? pieces[0].MiterLeftDeg : 90
     };
 
     for (var i = 0; i < pieces.Count - 1; i++)
       cuts.Add(GetSharedJunctionAngle(pieces[i], pieces[i + 1]));
 
-    cuts.Add(pieces[^1].MiterRightDeg > 0.1 ? pieces[^1].MiterRightDeg : 90);
+    cuts.Add(MiterNotation.IsMiter(pieces[^1].MiterRightDeg) ? pieces[^1].MiterRightDeg : 90);
     return cuts;
   }
 
@@ -105,10 +107,10 @@ public static class MiterPairingService
       var shared = IsSharedJunctionCut(pieces, angles, i);
       var description = i switch
       {
-        0 => angle > 0.1 && Math.Abs(angle - 90) > 0.1
+        0 => MiterNotation.IsMiter(angle)
           ? $"Schnitt am Stangenanfang ({angle:0}°)"
           : "Schnitt am Stangenanfang",
-        _ when i == angles.Count - 1 => angle > 0.1 && Math.Abs(angle - 90) > 0.1
+        _ when i == angles.Count - 1 => MiterNotation.IsMiter(angle)
           ? $"Schnitt vor Verschnitt / Stangenende ({angle:0}°)"
           : "Schnitt vor Verschnitt / Stangenende",
         _ when shared =>
@@ -160,12 +162,21 @@ public static class MiterPairingService
 
   public static double PrimaryMiterDeg(OrientedCutPiece piece)
   {
-    var source = Math.Max(piece.Source.MiterEnd1Deg, piece.Source.MiterEnd2Deg);
-    if (source > 0.1)
-      return Math.Round(source);
+    var candidates = new[]
+    {
+      piece.Source.MiterEnd1Deg,
+      piece.Source.MiterEnd2Deg,
+      piece.MiterLeftDeg,
+      piece.MiterRightDeg
+    };
+    var miters = candidates.Where(MiterNotation.IsMiter).Select(a => Math.Round(a)).ToList();
+    if (miters.Count == 0)
+      return 90;
 
-    var oriented = Math.Max(piece.MiterLeftDeg, piece.MiterRightDeg);
-    return oriented > 0.1 ? Math.Round(oriented) : 90;
+    // Für Farbe/Legende: steileren bzw. größeren Winkel bevorzugen (z. B. 135 vor 45).
+    return miters.OrderByDescending(a => MiterNotation.LeanMagnitude(a))
+      .ThenByDescending(a => a)
+      .First();
   }
 
   public static Dictionary<double, int> GehrungColorIndex(IReadOnlyList<OrientedCutPiece> pieces)
@@ -174,7 +185,7 @@ public static class MiterPairingService
     foreach (var piece in pieces)
     {
       var key = PrimaryMiterDeg(piece);
-      if (Math.Abs(key - 90) < 0.1)
+      if (MiterNotation.IsSquare(key))
         continue;
       if (!map.ContainsKey(key))
         map[key] = map.Count;
@@ -184,15 +195,15 @@ public static class MiterPairingService
   }
 
   /// <summary>
-  /// Horizontalversatz der Gehrungskante. 90° bleibt lotrecht, damit kurze Teile
-  /// nicht in die Nachbarstücke kippen.
+  /// Horizontalversatz der Gehrungskante. Lotrecht bleibt ohne Versatz.
   /// </summary>
   public static double DiagramMiterOffset(double miterDeg, double halfHeight, double pieceWidth)
   {
-    if (miterDeg <= 0.5 || miterDeg >= 89.5)
+    var mag = MiterNotation.LeanMagnitude(miterDeg);
+    if (mag <= 0.5)
       return 0;
 
-    var raw = halfHeight * Math.Tan(miterDeg * Math.PI / 180d);
+    var raw = halfHeight * Math.Tan(Math.Min(mag, 75) * Math.PI / 180d);
     var maxOffset = Math.Max(pieceWidth * 0.85, 2);
     return Math.Min(raw, maxOffset);
   }
@@ -221,13 +232,13 @@ public static class MiterPairingService
       return false;
 
     var angle = cutAngles[cutIndex];
-    if (Math.Abs(angle - 90) < 0.1)
+    if (MiterNotation.IsSquare(angle))
       return false;
 
     var left = pieces[cutIndex - 1];
     var right = pieces[cutIndex];
-    return left.MiterRightDeg > 0.1
-           && right.MiterLeftDeg > 0.1
+    return MiterNotation.IsMiter(left.MiterRightDeg)
+           && MiterNotation.IsMiter(right.MiterLeftDeg)
            && Math.Abs(left.MiterRightDeg - right.MiterLeftDeg) < 0.1
            && Math.Abs(left.MiterRightDeg - angle) < 0.1;
   }
@@ -243,9 +254,9 @@ public static class MiterPairingService
       if (IsSharedJunctionCut(pieces, cutAngles, i + 1))
         continue;
 
-      if (pieces[i].MiterRightDeg > 0.1)
+      if (MiterNotation.IsMiter(pieces[i].MiterRightDeg))
         count++;
-      if (pieces[i + 1].MiterLeftDeg > 0.1)
+      if (MiterNotation.IsMiter(pieces[i + 1].MiterLeftDeg))
         count++;
     }
 
@@ -254,15 +265,15 @@ public static class MiterPairingService
 
   private static string BuildSeparateJunctionDescription(OrientedCutPiece left, OrientedCutPiece right)
   {
-    var leftText = left.MiterRightDeg > 0.1 ? $"{left.MiterRightDeg:0}°" : "lotrecht";
-    var rightText = right.MiterLeftDeg > 0.1 ? $"{right.MiterLeftDeg:0}°" : "lotrecht";
+    var leftText = MiterNotation.IsMiter(left.MiterRightDeg) ? $"{left.MiterRightDeg:0}°" : "lotrecht";
+    var rightText = MiterNotation.IsMiter(right.MiterLeftDeg) ? $"{right.MiterLeftDeg:0}°" : "lotrecht";
     return $"Lotrechter Trennschnitt – Gehrungen separat an Teilen ({leftText} / {rightText})";
   }
 
   private static double GetSharedJunctionAngle(OrientedCutPiece left, OrientedCutPiece right)
   {
-    if (left.MiterRightDeg > 0.1
-        && right.MiterLeftDeg > 0.1
+    if (MiterNotation.IsMiter(left.MiterRightDeg)
+        && MiterNotation.IsMiter(right.MiterLeftDeg)
         && Math.Abs(left.MiterRightDeg - right.MiterLeftDeg) < 0.1)
       return left.MiterRightDeg;
 
@@ -291,7 +302,9 @@ public static class MiterPairingService
   {
     var score = 0;
 
-    if (previousRightMiter is > 0.1 && Math.Abs(previousRightMiter.Value - oriented.MiterLeftDeg) < 0.1)
+    if (previousRightMiter is not null
+        && MiterNotation.IsMiter(previousRightMiter.Value)
+        && Math.Abs(previousRightMiter.Value - oriented.MiterLeftDeg) < 0.1)
       score += 20;
 
     if (nextPiece is null)
@@ -348,8 +361,8 @@ public static class MiterPairingService
 
   private static bool TryGetSingleMiterAngle(CutPieceInstance piece, out double angle)
   {
-    var hasLeft = piece.MiterEnd1Deg > 0.1;
-    var hasRight = piece.MiterEnd2Deg > 0.1;
+    var hasLeft = MiterNotation.IsMiter(piece.MiterEnd1Deg);
+    var hasRight = MiterNotation.IsMiter(piece.MiterEnd2Deg);
 
     if (hasLeft && hasRight)
     {
@@ -370,7 +383,7 @@ public static class MiterPairingService
   private static bool TryGetBothEqualMiterAngles(CutPieceInstance piece, out double angle)
   {
     angle = 0;
-    if (piece.MiterEnd1Deg <= 0.1 || piece.MiterEnd2Deg <= 0.1)
+    if (!MiterNotation.IsMiter(piece.MiterEnd1Deg) || !MiterNotation.IsMiter(piece.MiterEnd2Deg))
       return false;
 
     if (Math.Abs(piece.MiterEnd1Deg - piece.MiterEnd2Deg) > 0.1)
@@ -385,7 +398,7 @@ public static class MiterPairingService
     angleA = piece.MiterEnd1Deg;
     angleB = piece.MiterEnd2Deg;
 
-    if (angleA <= 0.1 || angleB <= 0.1)
+    if (!MiterNotation.IsMiter(angleA) || !MiterNotation.IsMiter(angleB))
       return false;
 
     return Math.Abs(angleA - angleB) > 0.1;

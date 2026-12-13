@@ -297,7 +297,7 @@ public static class CutPlanPdfExportService
     double miterDeg,
     IReadOnlyDictionary<double, int> gehrungIndex)
   {
-    if (miterDeg <= 0.1 || Math.Abs(miterDeg - 90) < 0.1)
+    if (MiterNotation.IsSquare(miterDeg))
       return (new XSolidBrush(XColor.FromArgb(210, 210, 210)), new XPen(XColors.Gray, 1));
 
     var index = gehrungIndex.TryGetValue(miterDeg, out var mapped) ? mapped : 0;
@@ -319,7 +319,7 @@ public static class CutPlanPdfExportService
     _ => "Violett"
   };
 
-  private static bool IsMiterAngle(double deg) => deg > 0.5 && Math.Abs(deg - 90) > 0.5;
+  private static bool IsMiterAngle(double deg) => MiterNotation.IsMiter(deg);
 
   private static void DrawSawCut(XGraphics gfx, XPen pen, double x, double yTop, double yBottom, double angleDeg)
   {
@@ -335,8 +335,10 @@ public static class CutPlanPdfExportService
   private static void DrawMiterSlash(XGraphics gfx, XPen pen, double x, double yTop, double yBottom, double angleDeg)
   {
     var height = yBottom - yTop;
-    var offset = Math.Min(14, height * Math.Tan(Math.Min(angleDeg, 60) * Math.PI / 180d) / 2);
-    gfx.DrawLine(pen, x, yBottom, x - offset, yTop);
+    var mag = Math.Min(MiterNotation.LeanMagnitude(angleDeg), 60);
+    var offset = Math.Min(14, height * Math.Tan(mag * Math.PI / 180d) / 2);
+    var sign = MiterNotation.LeanSign(angleDeg);
+    gfx.DrawLine(pen, x, yBottom, x - sign * offset, yTop);
   }
 
   private readonly record struct GehrungRun(double Angle, double Left, double Right);

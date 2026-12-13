@@ -537,12 +537,12 @@ internal static class TechnicalTubeDrawingRenderer
     var tubeX = x + (w - tubeW) / 2;
     var tubeY = y + h * 0.38 - outerH / 2;
 
-    var leftInset = MiterInset(outerH, miterEnd1Deg);
-    var rightInset = MiterInset(outerH, miterEnd2Deg);
-    var topLeft = new XPoint(tubeX + leftInset, tubeY);
-    var topRight = new XPoint(tubeX + tubeW - rightInset, tubeY);
-    var bottomRight = new XPoint(tubeX + tubeW, tubeY + outerH);
-    var bottomLeft = new XPoint(tubeX, tubeY + outerH);
+    var (leftTop, leftBot) = MiterNotation.EndInsets(outerH, miterEnd1Deg);
+    var (rightTop, rightBot) = MiterNotation.EndInsets(outerH, miterEnd2Deg);
+    var topLeft = new XPoint(tubeX + leftTop, tubeY);
+    var topRight = new XPoint(tubeX + tubeW - rightTop, tubeY);
+    var bottomRight = new XPoint(tubeX + tubeW - rightBot, tubeY + outerH);
+    var bottomLeft = new XPoint(tubeX + leftBot, tubeY + outerH);
 
     var penThick = new XPen(XColors.Black, 1.5);
     var penThin = new XPen(XColors.Black, 0.75);
@@ -555,9 +555,9 @@ internal static class TechnicalTubeDrawingRenderer
     gfx.DrawLine(penThin, topLeft.X, topLeft.Y + wall, topRight.X, topRight.Y + wall);
     gfx.DrawLine(penThin, bottomLeft.X, bottomLeft.Y - wall, bottomRight.X, bottomRight.Y - wall);
 
-    if (miterEnd1Deg > 0.1)
+    if (MiterNotation.IsMiter(miterEnd1Deg))
       gfx.DrawString($"A {miterEnd1Deg:0}°", fontSmall, XBrushes.Black, new XRect(tubeX, tubeY + outerH + 2, tubeW * 0.4, 12), XStringFormats.TopLeft);
-    if (miterEnd2Deg > 0.1)
+    if (MiterNotation.IsMiter(miterEnd2Deg))
       gfx.DrawString($"B {miterEnd2Deg:0}°", fontSmall, XBrushes.Black, new XRect(tubeX + tubeW * 0.6, tubeY + outerH + 2, tubeW * 0.4, 12), XStringFormats.TopRight);
 
     var dimY = Math.Min(y + h - 14, tubeY + outerH + 26);
@@ -809,25 +809,8 @@ internal static class TechnicalTubeDrawingRenderer
 
   private static double Mm(double mm) => mm * 72.0 / 25.4;
 
-  private static double MiterInset(double tubeHeight, double miterDeg)
-  {
-    if (miterDeg <= 0.1)
-      return 0;
-
-    var radians = miterDeg * Math.PI / 180.0;
-    return Math.Min(tubeHeight * 0.42, tubeHeight * Math.Tan(radians) * 0.38);
-  }
-
-  private static string ShortMiter(double miterEnd1Deg, double miterEnd2Deg)
-  {
-    if (miterEnd1Deg <= 0.1 && miterEnd2Deg <= 0.1)
-      return "lotrecht";
-    if (miterEnd1Deg > 0.1 && miterEnd2Deg <= 0.1)
-      return $"A {miterEnd1Deg:0}°";
-    if (miterEnd2Deg > 0.1 && miterEnd1Deg <= 0.1)
-      return $"B {miterEnd2Deg:0}°";
-    return $"A {miterEnd1Deg:0}° / B {miterEnd2Deg:0}°";
-  }
+  private static string ShortMiter(double miterEnd1Deg, double miterEnd2Deg) =>
+    MiterNotation.Format(miterEnd1Deg, miterEnd2Deg);
 
   private static string FormatMm(double mm) =>
     mm.ToString("0.##", CultureInfo.GetCultureInfo("de-DE")) + " mm";
