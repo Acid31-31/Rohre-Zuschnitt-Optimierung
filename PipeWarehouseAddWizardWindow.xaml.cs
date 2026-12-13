@@ -14,6 +14,7 @@ public partial class PipeWarehouseAddWizardWindow : Window
     Material,
     Dimension,
     RectHeight,
+    CustomDimension,
     Length,
     Quantity
   }
@@ -56,6 +57,7 @@ public partial class PipeWarehouseAddWizardWindow : Window
   {
     ChoiceButtonsPanel.Children.Clear();
     InputPanel.Visibility = Visibility.Collapsed;
+    CustomSizePanel.Visibility = Visibility.Collapsed;
     LengthLabel.Visibility = Visibility.Collapsed;
     LengthTextBox.Visibility = Visibility.Collapsed;
     NextButton.Content = "Weiter";
@@ -85,15 +87,24 @@ public partial class PipeWarehouseAddWizardWindow : Window
 
       case WizardStep.Dimension:
         StepTextBlock.Text = _profileKind == PipeProfileKind.Rectangular
-          ? "Schritt 3: Profilbreite wählen"
-          : "Schritt 3: Profilmaße wählen";
+          ? "Schritt 3: Profilbreite wählen (oder Sonderformat)"
+          : "Schritt 3: Profilmaße wählen (oder Sonderformat)";
         ShowDimensionChoices();
         break;
 
       case WizardStep.RectHeight:
-        StepTextBlock.Text = "Schritt 4: Profilhöhe wählen";
+        StepTextBlock.Text = "Schritt 4: Profilhöhe wählen (oder Sonderformat)";
         foreach (var height in PipeStockCatalog.GetRectHeightsForWidth(_rectWidthMm!.Value))
           AddChoiceButton($"{height:0} mm", () => SelectRectHeight(height));
+        AddChoiceButton("Sonderformat …", OpenCustomDimension);
+        break;
+
+      case WizardStep.CustomDimension:
+        StepTextBlock.Text = "Sonderformat: Maße eingeben";
+        ShowCustomDimensionInputs();
+        NextButton.Content = IsSelectMode ? "Übernehmen" : "Weiter";
+        NextButton.IsEnabled = true;
+        NextButton.Visibility = Visibility.Visible;
         break;
 
       case WizardStep.Length:
@@ -130,11 +141,100 @@ public partial class PipeWarehouseAddWizardWindow : Window
     {
       foreach (var width in PipeStockCatalog.GetRectWidths())
         AddChoiceButton($"{width:0} mm", () => SelectRectWidth(width));
+      AddChoiceButton("Sonderformat …", OpenCustomDimension);
       return;
     }
 
     foreach (var profile in PipeStockCatalog.GetByKind(_profileKind.Value))
       AddChoiceButton(profile.Dimensions, () => SelectProfile(profile));
+    AddChoiceButton("Sonderformat …", OpenCustomDimension);
+  }
+
+  private void OpenCustomDimension()
+  {
+    _profile = null;
+    _step = WizardStep.CustomDimension;
+    ShowStep();
+  }
+
+  private void ShowCustomDimensionInputs()
+  {
+    CustomSizePanel.Visibility = Visibility.Visible;
+    CustomPrimaryTextBox.Text = string.Empty;
+    CustomSecondaryTextBox.Text = string.Empty;
+    CustomThicknessTextBox.Text = string.Empty;
+
+    switch (_profileKind)
+    {
+      case PipeProfileKind.Round:
+        CustomPrimaryLabel.Text = "Außen-Ø";
+        CustomSecondaryLabel.Visibility = Visibility.Collapsed;
+        CustomSecondaryTextBox.Visibility = Visibility.Collapsed;
+        CustomThicknessLabel.Visibility = Visibility.Visible;
+        CustomThicknessTextBox.Visibility = Visibility.Visible;
+        break;
+      case PipeProfileKind.RoundBar:
+        CustomPrimaryLabel.Text = "Durchmesser Ø";
+        CustomSecondaryLabel.Visibility = Visibility.Collapsed;
+        CustomSecondaryTextBox.Visibility = Visibility.Collapsed;
+        CustomThicknessLabel.Visibility = Visibility.Collapsed;
+        CustomThicknessTextBox.Visibility = Visibility.Collapsed;
+        break;
+      case PipeProfileKind.Square:
+        CustomPrimaryLabel.Text = "Seitenlänge";
+        CustomSecondaryLabel.Visibility = Visibility.Collapsed;
+        CustomSecondaryTextBox.Visibility = Visibility.Collapsed;
+        CustomThicknessLabel.Visibility = Visibility.Visible;
+        CustomThicknessTextBox.Visibility = Visibility.Visible;
+        break;
+      case PipeProfileKind.Rectangular:
+        CustomPrimaryLabel.Text = "Breite";
+        CustomSecondaryLabel.Text = "Höhe";
+        CustomSecondaryLabel.Visibility = Visibility.Visible;
+        CustomSecondaryTextBox.Visibility = Visibility.Visible;
+        CustomThicknessLabel.Visibility = Visibility.Visible;
+        CustomThicknessTextBox.Visibility = Visibility.Visible;
+        if (_rectWidthMm is > 0)
+          CustomPrimaryTextBox.Text = _rectWidthMm.Value.ToString("0.###", CultureInfo.InvariantCulture);
+        break;
+      default:
+        CustomPrimaryLabel.Text = "Höhe / Steg";
+        CustomSecondaryLabel.Text = "Flanschbreite";
+        CustomSecondaryLabel.Visibility = Visibility.Visible;
+        CustomSecondaryTextBox.Visibility = Visibility.Visible;
+        CustomThicknessLabel.Visibility = Visibility.Visible;
+        CustomThicknessTextBox.Visibility = Visibility.Visible;
+        break;
+    }
+  }
+
+  private bool TryApplyCustomDimension()
+  {
+    if (_profileKind is null)
+      return false;
+
+    try
+    {
+      var primary = ParsePositiveDouble(CustomPrimaryTextBox.Text, CustomPrimaryLabel.Text);
+      double? secondary = null;
+      var thickness = 0.0;
+
+      if (_profileKind != PipeProfileKind.RoundBar)
+        thickness = ParsePositiveDouble(CustomThicknessTextBox.Text, "Wandstärke");
+
+      if (_profileKind is PipeProfileKind.Rectangular or PipeProfileKind.CProfile
+          or PipeProfileKind.UProfile or PipeProfileKind.TProfile)
+        secondary = ParsePositiveDouble(CustomSecondaryTextBox.Text, CustomSecondaryLabel.Text);
+
+      _profile = PipeStockCatalog.GetOrCreate(_profileKind.Value, primary, secondary, thickness);
+      _rectWidthMm = null;
+      return true;
+    }
+    catch (Exception ex)
+    {
+      MessageBox.Show(this, ex.Message, "Sonderformat", MessageBoxButton.OK, MessageBoxImage.Warning);
+      return false;
+    }
   }
 
   private void AddChoiceButton(string label, Action onClick)
@@ -241,6 +341,8 @@ public partial class PipeWarehouseAddWizardWindow : Window
     WizardStep.Dimension => IsNewMaterial ? WizardStep.Quantity : WizardStep.Length,
     WizardStep.RectHeight when IsSelectMode => WizardStep.RectHeight,
     WizardStep.RectHeight => IsNewMaterial ? WizardStep.Quantity : WizardStep.Length,
+    WizardStep.CustomDimension when IsSelectMode => WizardStep.CustomDimension,
+    WizardStep.CustomDimension => IsNewMaterial ? WizardStep.Quantity : WizardStep.Length,
     WizardStep.Length => WizardStep.Quantity,
     _ => WizardStep.Quantity
   };
@@ -250,15 +352,25 @@ public partial class PipeWarehouseAddWizardWindow : Window
     WizardStep.Material => WizardStep.ProfileKind,
     WizardStep.Dimension => WizardStep.Material,
     WizardStep.RectHeight => WizardStep.Dimension,
+    WizardStep.CustomDimension when _profileKind == PipeProfileKind.Rectangular && _rectWidthMm is > 0 =>
+      WizardStep.RectHeight,
+    WizardStep.CustomDimension => WizardStep.Dimension,
+    WizardStep.Length when _profile is not null && IsCustomProfile(_profile) =>
+      WizardStep.CustomDimension,
     WizardStep.Length => _profileKind == PipeProfileKind.Rectangular
       ? WizardStep.RectHeight
       : WizardStep.Dimension,
+    WizardStep.Quantity when IsNewMaterial && _profile is not null && IsCustomProfile(_profile) =>
+      WizardStep.CustomDimension,
     WizardStep.Quantity when IsNewMaterial && _profileKind == PipeProfileKind.Rectangular =>
       WizardStep.RectHeight,
     WizardStep.Quantity when IsNewMaterial => WizardStep.Dimension,
     WizardStep.Quantity => WizardStep.Length,
     _ => WizardStep.ProfileKind
   };
+
+  private static bool IsCustomProfile(PipeProfileDefinition profile) =>
+    PipeStockCatalog.All.All(p => !string.Equals(p.Id, profile.Id, StringComparison.OrdinalIgnoreCase));
 
   private string BuildSummary()
   {
@@ -291,6 +403,21 @@ public partial class PipeWarehouseAddWizardWindow : Window
 
   private void Next_Click(object sender, RoutedEventArgs e)
   {
+    if (_step == WizardStep.CustomDimension)
+    {
+      if (!TryApplyCustomDimension())
+        return;
+
+      if (IsSelectMode)
+      {
+        CompleteSelection();
+        return;
+      }
+
+      GoNext();
+      return;
+    }
+
     if (_step == WizardStep.Length)
     {
       try

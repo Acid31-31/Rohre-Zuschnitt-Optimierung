@@ -3,6 +3,11 @@
 Jede Revision listet die sichtbaren Änderungen für Nutzer.
 Beim Release liest `publish-github-release.ps1` den Abschnitt zur aktuellen Revision.
 
+## R50
+
+- Sonderformat: eigene Profilmaße frei eingeben (z. B. 40×40×4), wenn nicht in der Liste
+- Gilt für Lager und „Profil wählen“ (alle Profilarten)
+
 ## R49
 
 - Deutlich mehr Standard-Rohrprofile in allen Arten (Rund, Vierkant, Rechteck, C/U/T, Vollstange)

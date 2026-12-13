@@ -40,6 +40,31 @@
         <StackPanel>
           <WrapPanel x:Name="ChoiceButtonsPanel" Margin="0,0,0,12"/>
 
+          <StackPanel x:Name="CustomSizePanel" Visibility="Collapsed" Margin="0,0,0,12">
+            <TextBlock Text="Sonderformat – Maße in mm eingeben"
+                       FontWeight="SemiBold"
+                       Margin="0,0,0,8"/>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <TextBlock x:Name="CustomPrimaryLabel" Grid.Row="0" Grid.Column="0" Margin="0,0,0,4"/>
+              <TextBox x:Name="CustomPrimaryTextBox" Grid.Row="1" Grid.Column="0" Height="34" Padding="8,4"/>
+              <TextBlock x:Name="CustomSecondaryLabel" Grid.Row="0" Grid.Column="2" Margin="0,0,0,4"/>
+              <TextBox x:Name="CustomSecondaryTextBox" Grid.Row="1" Grid.Column="2" Height="34" Padding="8,4"/>
+              <TextBlock x:Name="CustomThicknessLabel" Grid.Row="0" Grid.Column="4" Margin="0,0,0,4" Text="Wandstärke"/>
+              <TextBox x:Name="CustomThicknessTextBox" Grid.Row="1" Grid.Column="4" Height="34" Padding="8,4"/>
+            </Grid>
+          </StackPanel>
+
           <StackPanel x:Name="InputPanel" Visibility="Collapsed">
             <TextBlock x:Name="InputLabelTextBlock"
                        FontWeight="SemiBold"

@@ -11,9 +11,9 @@
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
     <AssemblyTitle>Rohre Zuschnitt Optimierung</AssemblyTitle>
     <Product>Rohre Zuschnitt Optimierung</Product>
-    <Version>1.0.49</Version>
-    <AssemblyVersion>1.0.0.49</AssemblyVersion>
-    <FileVersion>1.0.0.49</FileVersion>
+    <Version>1.0.50</Version>
+    <AssemblyVersion>1.0.0.50</AssemblyVersion>
+    <FileVersion>1.0.0.50</FileVersion>
   </PropertyGroup>
 
   <ItemGroup>

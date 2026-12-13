@@ -1,16 +1,61 @@
+using System.Collections.Concurrent;
+using System.Globalization;
 using RohreZuschnittOptimierung.Models;
 
 namespace RohreZuschnittOptimierung.Services;
 
 public static class PipeStockCatalog
 {
+  private static readonly ConcurrentDictionary<string, PipeProfileDefinition> CustomProfiles =
+    new(StringComparer.OrdinalIgnoreCase);
+
   public static IReadOnlyList<PipeProfileDefinition> All { get; } = BuildCatalog();
 
-  public static PipeProfileDefinition? TryGet(string profileId) =>
-    All.FirstOrDefault(profile => string.Equals(profile.Id, profileId, StringComparison.OrdinalIgnoreCase));
+  public static PipeProfileDefinition? TryGet(string profileId)
+  {
+    if (string.IsNullOrWhiteSpace(profileId))
+      return null;
+
+    var fromCatalog = All.FirstOrDefault(profile =>
+      string.Equals(profile.Id, profileId, StringComparison.OrdinalIgnoreCase));
+    if (fromCatalog is not null)
+      return fromCatalog;
+
+    if (CustomProfiles.TryGetValue(profileId, out var custom))
+      return custom;
+
+    return TryReconstructFromId(profileId);
+  }
 
   public static IEnumerable<PipeProfileDefinition> GetByKind(PipeProfileKind kind) =>
     All.Where(profile => profile.Kind == kind).OrderBy(profile => profile.Dimensions, StringComparer.OrdinalIgnoreCase);
+
+  /// <summary>
+  /// Katalogmaß oder Sonderformat (frei eingegebene Maße). Bestehende Katalog-IDs werden bevorzugt.
+  /// </summary>
+  public static PipeProfileDefinition GetOrCreate(
+    PipeProfileKind kind,
+    double primaryMm,
+    double? secondaryMm,
+    double thicknessMm)
+  {
+    if (primaryMm <= 0)
+      throw new ArgumentOutOfRangeException(nameof(primaryMm));
+
+    var matched = TryMatch(kind, primaryMm, secondaryMm, thicknessMm, toleranceMm: 0.05);
+    if (matched is not null)
+      return matched;
+
+    var id = BuildId(kind, primaryMm, secondaryMm, thicknessMm);
+    var existing = TryGet(id);
+    if (existing is not null)
+      return existing;
+
+    var dimensions = FormatDimensions(kind, primaryMm, secondaryMm, thicknessMm);
+    var profile = Create(kind, id, dimensions);
+    CustomProfiles[id] = profile;
+    return profile;
+  }
 
   public static IEnumerable<double> GetRectWidths() =>
     GetByKind(PipeProfileKind.Rectangular)
@@ -155,6 +200,96 @@ public static class PipeStockCatalog
       return null;
 
     return (width, height);
+  }
+
+  private static PipeProfileDefinition? TryReconstructFromId(string profileId)
+  {
+    if (!TryParseIdKind(profileId, out var kind))
+      return null;
+
+    var probe = Create(kind, profileId, profileId);
+    if (!TryParseCatalogSize(probe, out var primary, out var secondary, out var thickness))
+      return null;
+
+    var dimensions = FormatDimensions(kind, primary, secondary, thickness);
+    var profile = Create(kind, BuildId(kind, primary, secondary, thickness), dimensions);
+    CustomProfiles[profile.Id] = profile;
+    return profile;
+  }
+
+  private static bool TryParseIdKind(string profileId, out PipeProfileKind kind)
+  {
+    kind = default;
+    if (string.IsNullOrWhiteSpace(profileId) || profileId.Length < 3 || profileId[1] != '-')
+      return false;
+
+    kind = char.ToUpperInvariant(profileId[0]) switch
+    {
+      'R' => PipeProfileKind.Round,
+      'Q' => PipeProfileKind.Square,
+      'P' => PipeProfileKind.Rectangular,
+      'C' => PipeProfileKind.CProfile,
+      'U' => PipeProfileKind.UProfile,
+      'T' => PipeProfileKind.TProfile,
+      'B' => PipeProfileKind.RoundBar,
+      _ => (PipeProfileKind)(-1)
+    };
+    return (int)kind >= 0;
+  }
+
+  private static string BuildId(
+    PipeProfileKind kind,
+    double primaryMm,
+    double? secondaryMm,
+    double thicknessMm)
+  {
+    var a = FormatIdNumber(primaryMm);
+    return kind switch
+    {
+      PipeProfileKind.RoundBar => $"B-{a}",
+      PipeProfileKind.Round => $"R-{a}x{FormatIdNumber(thicknessMm)}",
+      PipeProfileKind.Square => $"Q-{a}x{a}x{FormatIdNumber(thicknessMm)}",
+      PipeProfileKind.Rectangular =>
+        $"P-{a}x{FormatIdNumber(secondaryMm ?? primaryMm)}x{FormatIdNumber(thicknessMm)}",
+      PipeProfileKind.CProfile =>
+        $"C-{a}x{FormatIdNumber(secondaryMm ?? primaryMm)}x{FormatIdNumber(thicknessMm)}",
+      PipeProfileKind.UProfile =>
+        $"U-{a}x{FormatIdNumber(secondaryMm ?? primaryMm)}x{FormatIdNumber(thicknessMm)}",
+      PipeProfileKind.TProfile =>
+        $"T-{a}x{FormatIdNumber(secondaryMm ?? primaryMm)}x{FormatIdNumber(thicknessMm)}",
+      _ => throw new ArgumentOutOfRangeException(nameof(kind))
+    };
+  }
+
+  private static string FormatDimensions(
+    PipeProfileKind kind,
+    double primaryMm,
+    double? secondaryMm,
+    double thicknessMm)
+  {
+    var a = FormatDisplayNumber(primaryMm);
+    return kind switch
+    {
+      PipeProfileKind.RoundBar => $"Ø {a}",
+      PipeProfileKind.Round => $"Ø {a} × {FormatDisplayNumber(thicknessMm)}",
+      PipeProfileKind.Square => $"{a} × {a} × {FormatDisplayNumber(thicknessMm)}",
+      _ =>
+        $"{a} × {FormatDisplayNumber(secondaryMm ?? primaryMm)} × {FormatDisplayNumber(thicknessMm)}"
+    };
+  }
+
+  private static string FormatIdNumber(double value)
+  {
+    if (Math.Abs(value - Math.Round(value)) < 0.0001)
+      return ((int)Math.Round(value)).ToString(CultureInfo.InvariantCulture);
+    return value.ToString("0.###", CultureInfo.InvariantCulture);
+  }
+
+  private static string FormatDisplayNumber(double value)
+  {
+    if (Math.Abs(value - Math.Round(value)) < 0.0001)
+      return ((int)Math.Round(value)).ToString(CultureInfo.InvariantCulture);
+    return value.ToString("0.###", CultureInfo.InvariantCulture).Replace('.', ',');
   }
 
   private static List<PipeProfileDefinition> BuildCatalog()
