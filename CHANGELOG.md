@@ -3,6 +3,10 @@
 Jede Revision listet die sichtbaren Änderungen für Nutzer.
 Beim Release liest `publish-github-release.ps1` den Abschnitt zur aktuellen Revision.
 
+## R54
+
+- Formatauswahl: Maße numerisch von klein nach groß (nicht mehr alphabetisch durcheinander)
+
 ## R53
 
 - Material eingetroffen: gelieferte Stangenanzahl eingeben (auch mehr oder weniger als geplant)

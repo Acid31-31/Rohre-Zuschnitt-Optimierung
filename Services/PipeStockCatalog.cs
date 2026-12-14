@@ -28,7 +28,14 @@ public static class PipeStockCatalog
   }
 
   public static IEnumerable<PipeProfileDefinition> GetByKind(PipeProfileKind kind) =>
-    All.Where(profile => profile.Kind == kind).OrderBy(profile => profile.Dimensions, StringComparer.OrdinalIgnoreCase);
+    All.Where(profile => profile.Kind == kind)
+      .OrderBy(profile =>
+      {
+        if (!TryParseCatalogSize(profile, out var primary, out var secondary, out var thickness))
+          return (double.MaxValue, double.MaxValue, double.MaxValue, profile.Dimensions);
+
+        return (primary, secondary, thickness, profile.Dimensions);
+      });
 
   /// <summary>
   /// Katalogmaß oder Sonderformat (frei eingegebene Maße). Bestehende Katalog-IDs werden bevorzugt.
