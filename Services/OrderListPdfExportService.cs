@@ -131,8 +131,8 @@ public static class OrderListPdfExportService
       y += 12;
       y = DrawLine(
         gfx,
-        "Hinweis: Nach Lieferung unter „Lager → Aufträge“ den Auftrag öffnen, "
-        + "„Material eingetroffen“ buchen und nach dem Schneiden „Schnitt verbuchen“.",
+        "Hinweis: Nach Lieferung unter „Lager → Aufträge“ „Material eingetroffen“ wählen, "
+        + "die gelieferte Stückzahl eingeben und nach dem Schneiden „Schnitt verbuchen“.",
         fontSmall,
         MarginPt,
         y,

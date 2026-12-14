@@ -3,6 +3,10 @@
 Jede Revision listet die sichtbaren Änderungen für Nutzer.
 Beim Release liest `publish-github-release.ps1` den Abschnitt zur aktuellen Revision.
 
+## R53
+
+- Material eingetroffen: gelieferte Stangenanzahl eingeben (auch mehr oder weniger als geplant)
+
 ## R52
 
 - Werkstattzeichnung: 45° und 135° entgegengesetzt (Trapez), nicht mehr beide wie 45°

@@ -17,6 +17,7 @@ public sealed class PipeOrderRecord
   public CutOptimizationResult Result { get; set; } = new();
   public List<PipeOrderLine> OrderLines { get; set; } = [];
   public int OrderedNewBarsCount { get; set; }
+  public int ReceivedBarsCount { get; set; }
   public bool WarehouseBooked { get; set; }
 
   public string StatusLabel => PipeOrderStatusLabels.ToLabel(Status);

@@ -56,7 +56,7 @@ public static class PipeOrderService
     return record;
   }
 
-  public static PipeOrderRecord ReceiveMaterial(string orderReference)
+  public static PipeOrderRecord ReceiveMaterial(string orderReference, int deliveredQuantity)
   {
     var order = RequireOrder(orderReference);
     if (order.Status != PipeOrderStatus.Ordered)
@@ -65,12 +65,26 @@ public static class PipeOrderService
     if (order.OrderLines.Count == 0)
       throw new InvalidOperationException("Für diesen Auftrag liegt keine Bestellmenge vor.");
 
-    var warehouse = PipeWarehouseStore.Load();
-    foreach (var line in order.OrderLines)
-      AddStockQuantity(warehouse, line.ProfileId, line.Material, line.LengthMm, line.Quantity);
+    if (deliveredQuantity <= 0)
+      throw new InvalidOperationException("Bitte mindestens 1 gelieferte Stange eingeben.");
 
+    var template = order.OrderLines[0];
+    var warehouse = PipeWarehouseStore.Load();
+    AddStockQuantity(warehouse, template.ProfileId, template.Material, template.LengthMm, deliveredQuantity);
     PipeWarehouseStore.Save(warehouse);
 
+    order.OrderLines =
+    [
+      new PipeOrderLine
+      {
+        ProfileId = template.ProfileId,
+        ProfileLabel = template.ProfileLabel,
+        Material = template.Material,
+        LengthMm = template.LengthMm,
+        Quantity = deliveredQuantity
+      }
+    ];
+    order.ReceivedBarsCount = deliveredQuantity;
     order.Status = PipeOrderStatus.MaterialReceived;
     order.UpdatedUtc = DateTime.UtcNow;
     Upsert(order);
@@ -102,9 +116,20 @@ public static class PipeOrderService
     return (order, reservation);
   }
 
-  public static string FormatReceiveSummary(PipeOrderRecord order) =>
-    "Material ins Lager gebucht:" + Environment.NewLine
-    + string.Join(Environment.NewLine, order.OrderLines.Select(line => "· " + line.Summary));
+  public static string FormatReceiveSummary(PipeOrderRecord order, int deliveredQuantity)
+  {
+    var line = order.OrderLines.FirstOrDefault();
+    var profile = line?.ProfileLabel ?? order.ProfileLabel;
+    var material = line?.Material ?? order.Material;
+    var lengthMm = line?.LengthMm ?? order.StockLengthMm;
+    var planned = order.OrderedNewBarsCount;
+
+    return $"Geplant (Bestellliste): {planned} Stange(n)" + Environment.NewLine
+           + $"Geliefert jetzt: {deliveredQuantity}× {profile} · {lengthMm:0} mm · {material}" + Environment.NewLine
+           + Environment.NewLine
+           + "Nur die gelieferte Menge wird ins Lager gebucht." + Environment.NewLine
+           + "Mehr als geplant = Extra-Bestand. Weniger = ggf. nicht genug für den Schnitt.";
+  }
 
   public static string FormatCompleteSummary(WarehouseReservationResult reservation) =>
     PipeWarehouseService.FormatReservationSummary(reservation);

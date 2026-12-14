@@ -36,7 +36,7 @@
               Padding="12,6"
               Margin="0,0,8,8"
               IsEnabled="False"
-              ToolTip="Bestellmenge ins Lager buchen"/>
+              ToolTip="Gelieferte Menge wählen und ins Lager buchen"/>
       <Button x:Name="CompleteCutButton"
               Content="Schnitt verbuchen"
               Style="{DynamicResource AccentButtonStyle}"
