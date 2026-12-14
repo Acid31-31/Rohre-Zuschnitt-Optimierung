@@ -140,8 +140,8 @@ internal static class WorkshopTubeDrawingService
     var tubeX = x + (w - tubeWidth) / 2;
     var tubeY = y + h / 2 - tubeHeight / 2 - 10;
 
-    var (leftTop, leftBot) = MiterNotation.EndInsets(tubeHeight, miterEnd1Deg);
-    var (rightTop, rightBot) = MiterNotation.EndInsets(tubeHeight, miterEnd2Deg);
+    var (leftTop, leftBot) = MiterNotation.EndInsets(tubeHeight, miterEnd1Deg, rightEnd: false);
+    var (rightTop, rightBot) = MiterNotation.EndInsets(tubeHeight, miterEnd2Deg, rightEnd: true);
     var outline = new[]
     {
       new XPoint(tubeX + leftTop, tubeY),

@@ -537,8 +537,8 @@ internal static class TechnicalTubeDrawingRenderer
     var tubeX = x + (w - tubeW) / 2;
     var tubeY = y + h * 0.38 - outerH / 2;
 
-    var (leftTop, leftBot) = MiterNotation.EndInsets(outerH, miterEnd1Deg);
-    var (rightTop, rightBot) = MiterNotation.EndInsets(outerH, miterEnd2Deg);
+    var (leftTop, leftBot) = MiterNotation.EndInsets(outerH, miterEnd1Deg, rightEnd: false);
+    var (rightTop, rightBot) = MiterNotation.EndInsets(outerH, miterEnd2Deg, rightEnd: true);
     var topLeft = new XPoint(tubeX + leftTop, tubeY);
     var topRight = new XPoint(tubeX + tubeW - rightTop, tubeY);
     var bottomRight = new XPoint(tubeX + tubeW - rightBot, tubeY + outerH);

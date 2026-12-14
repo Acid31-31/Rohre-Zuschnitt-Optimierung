@@ -3,6 +3,10 @@
 Jede Revision listet die sichtbaren Änderungen für Nutzer.
 Beim Release liest `publish-github-release.ps1` den Abschnitt zur aktuellen Revision.
 
+## R52
+
+- Werkstattzeichnung: 45° und 135° entgegengesetzt (Trapez), nicht mehr beide wie 45°
+
 ## R51
 
 - Gehrung 0°–180°: z. B. Ende A 45° und Ende B 135° (entgegengesetzt geneigt)

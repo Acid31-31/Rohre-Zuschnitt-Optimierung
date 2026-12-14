@@ -92,13 +92,26 @@ public static class MiterNotation
     return lean < 0 ? -1 : 1;
   }
 
-  public static (double TopInset, double BottomInset) EndInsets(double tubeHeight, double angleDeg)
+  /// <summary>
+  /// Einzug für die Rohrzeichnung. Rechtes Ende ist gespiegelt, damit 45° und 135°
+  /// entgegengesetzt wirken (Trapez), nicht als parallele 45°-Schnitte.
+  /// </summary>
+  public static (double TopInset, double BottomInset) EndInsets(
+    double tubeHeight,
+    double angleDeg,
+    bool rightEnd = false)
   {
     var mag = LeanMagnitude(angleDeg);
     if (mag <= 0.1)
       return (0, 0);
 
+    var lean = LeanSign(angleDeg);
+    if (lean == 0)
+      return (0, 0);
+
     var inset = Math.Min(tubeHeight * 0.45, tubeHeight * Math.Tan(mag * Math.PI / 180.0) * 0.38);
-    return LeanSign(angleDeg) < 0 ? (inset, 0) : (0, inset);
+    // Links: 45° → oben, 135° → unten. Rechts gespiegelt → 45/135 = Trapez.
+    var topInset = rightEnd ? lean > 0 : lean < 0;
+    return topInset ? (inset, 0) : (0, inset);
   }
 }
